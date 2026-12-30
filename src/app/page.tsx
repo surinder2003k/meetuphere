@@ -306,21 +306,33 @@ export default function Home() {
   }, [])
 
   const handleSwitchCamera = useCallback(async () => {
-    const newStream = await switchCameraMedia()
-    if (!newStream) {
-      console.log('[App] Camera switch: no new stream returned')
+    if (!switchCameraMedia) {
+      console.warn('[App] switchCameraMedia not available')
       return
     }
-    const newVideoTrack = newStream.getVideoTracks()[0]
-    if (!newVideoTrack) {
-      console.log('[App] Camera switch: no video track in new stream')
-      return
-    }
-    const success = await switchCameraRef.current(newVideoTrack)
-    if (success) {
-      console.log('[App] Camera flipped successfully')
-    } else {
-      console.warn('[App] Camera flip failed on WebRTC side')
+    try {
+      const newStream = await switchCameraMedia()
+      if (!newStream) {
+        console.log('[App] Camera switch: no new stream returned')
+        return
+      }
+      const newVideoTrack = newStream.getVideoTracks()[0]
+      if (!newVideoTrack) {
+        console.log('[App] Camera switch: no video track in new stream')
+        return
+      }
+      if (!switchCameraRef.current) {
+        console.warn('[App] switchCameraRef not available')
+        return
+      }
+      const success = await switchCameraRef.current(newVideoTrack)
+      if (success) {
+        console.log('[App] Camera flipped successfully')
+      } else {
+        console.warn('[App] Camera flip failed on WebRTC side')
+      }
+    } catch (err) {
+      console.error('[App] Camera switch error:', err)
     }
   }, [switchCameraMedia])
 

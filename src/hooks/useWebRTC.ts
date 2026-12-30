@@ -388,7 +388,12 @@ export function useWebRTC({ localStream, profile, onPeerSignal, onConnected, onC
       }
 
       const stream = localStreamRef.current
-      const oldVideoTrack = stream?.getVideoTracks()[0]
+      if (!stream) {
+        console.error('[WebRTC] No local stream for camera switch')
+        return false
+      }
+
+      const oldVideoTrack = stream.getVideoTracks()[0]
       if (!oldVideoTrack || !newVideoTrack) {
         console.error('[WebRTC] Missing tracks for camera switch')
         return false
