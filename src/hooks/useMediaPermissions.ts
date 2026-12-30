@@ -26,34 +26,37 @@ export function useMediaPermissions() {
       if (state.loading) return streamRef.current
       setState((s) => ({ ...s, loading: true, error: null }))
       try {
-        // Default: camera OFF, microphone ON
-        const wantVideo = options?.video ?? false
+        // Always request video track but start with it DISABLED (camera off by default).
+        // This avoids a second permission prompt when user later turns camera on.
+        const wantVideo = true // always request video capability
 
         if (streamRef.current) {
           streamRef.current.getTracks().forEach((t) => t.stop())
         }
 
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: wantVideo
-            ? {
-                facingMode: facingModeRef.current,
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
-                frameRate: { ideal: 30 },
-              }
-            : false,
+          video: {
+            facingMode: facingModeRef.current,
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            frameRate: { ideal: 30 },
+          },
           audio: {
             echoCancellation: true,
             noiseSuppression: true,
             sampleRate: 48000,
           },
         })
+
+        // Start with video track DISABLED (camera off by default)
+        stream.getVideoTracks().forEach((t) => (t.enabled = false))
+
         streamRef.current = stream
         setState({
           stream,
           error: null,
           loading: false,
-          isVideoOn: wantVideo && stream.getVideoTracks().length > 0,
+          isVideoOn: false, // camera starts OFF
           facingMode: facingModeRef.current,
         })
         return stream
@@ -86,7 +89,7 @@ export function useMediaPermissions() {
     const newFacingMode = facingModeRef.current === 'user' ? 'environment' : 'user'
 
     const videoTracks = streamRef.current.getVideoTracks()
-    // If video is off, just remember the preferred facing mode for next time.
+    // If video is off (no tracks), just remember the preferred facing mode for next time.
     if (videoTracks.length === 0) {
       facingModeRef.current = newFacingMode
       setState((s) => ({ ...s, facingMode: newFacingMode }))
@@ -120,6 +123,8 @@ export function useMediaPermissions() {
       newStream.getTracks().forEach((t) => t.stop())
 
       facingModeRef.current = newFacingMode
+      // Preserve the enabled state of the new track (match old track's enabled state)
+      newVideoTrack.enabled = oldVideoTrack.enabled
       setState((s) => ({ ...s, facingMode: newFacingMode }))
 
       return oldStream
