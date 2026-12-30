@@ -5,7 +5,7 @@ import { motion, PanInfo } from 'framer-motion'
 import RemoteVideo from './RemoteVideo'
 import CallControls from './CallControls'
 import ReportModal from './ReportModal'
-import { Send, Mic, MicOff, Video, VideoOff, PhoneOff, SkipForward, MonitorUp } from 'lucide-react'
+import { Send, Mic, MicOff, Video, VideoOff, PhoneOff, SkipForward, MonitorUp, RotateCcw } from 'lucide-react'
 import type { ChatMessage, UserProfile } from '@/types'
 
 interface VideoCallProps {
@@ -27,6 +27,7 @@ interface VideoCallProps {
   onReport: (reason: string) => void
   onScreenShare: () => Promise<boolean | void>
   onStopScreenShare: () => void
+  onSwitchCamera: () => void
   screenShareEndedVersion?: number
 }
 
@@ -49,6 +50,7 @@ export default function VideoCall({
   onReport,
   onScreenShare,
   onStopScreenShare,
+  onSwitchCamera,
   screenShareEndedVersion,
 }: VideoCallProps) {
   const [showReport, setShowReport] = useState(false)
@@ -183,6 +185,7 @@ export default function VideoCall({
             onSkip={onSkip}
             onReport={() => setShowReport(true)}
             onScreenShare={handleScreenShareToggle}
+            onSwitchCamera={onSwitchCamera}
           />
         </div>
       </motion.div>
@@ -248,6 +251,9 @@ export default function VideoCall({
             </button>
             <button onClick={onToggleVideo} style={{ width: 30, height: 30, borderRadius: '50%', background: isVideoOn ? 'rgba(255,255,255,0.1)' : 'rgba(239,68,68,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: 'none', cursor: 'pointer' }}>
               {isVideoOn ? <Video style={{ width: 14, height: 14, color: 'rgba(255,255,255,0.7)' }} /> : <VideoOff style={{ width: 14, height: 14, color: '#ef4444' }} />}
+            </button>
+            <button onClick={onSwitchCamera} style={{ width: 30, height: 30, borderRadius: '50%', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: 'none', cursor: 'pointer' }}>
+              <RotateCcw style={{ width: 14, height: 14, color: 'rgba(255,255,255,0.7)' }} />
             </button>
             <button onClick={onSkip} style={{ width: 38, height: 38, borderRadius: '50%', background: 'linear-gradient(135deg, #9333ea, #db2777)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: 'none', cursor: 'pointer', boxShadow: '0 4px 12px rgba(147,51,234,0.3)' }}>
               <SkipForward style={{ width: 16, height: 16, color: 'white' }} />

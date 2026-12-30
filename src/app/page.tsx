@@ -14,7 +14,7 @@ import type { UserProfile } from '@/types'
 
 export default function Home() {
   const store = useStore()
-  const { stream: localStream, error: mediaError, loading: mediaLoading, requestMedia, toggleMic, toggleVideo, cleanup: cleanupMedia } = useMediaPermissions()
+  const { stream: localStream, error: mediaError, loading: mediaLoading, requestMedia, toggleMic, toggleVideo, cleanup: cleanupMedia, switchCamera: switchCameraMedia, isVideoOn, facingMode } = useMediaPermissions()
   const currentPeerIdRef = useRef<string | null>(null)
   const [userCount, setUserCount] = useState(0)
 
@@ -74,6 +74,9 @@ export default function Home() {
     onConnectionFailed: handleConnectionFailed,
     onScreenShareEnded: handleScreenShareEnded,
   })
+
+  const switchCameraRef = useRef(webrtc.switchCamera)
+  switchCameraRef.current = webrtc.switchCamera
 
   const createPeerRef = useRef(webrtc.createPeer)
   createPeerRef.current = webrtc.createPeer
@@ -302,6 +305,25 @@ export default function Home() {
     stopScreenShareRef.current()
   }, [])
 
+  const handleSwitchCamera = useCallback(async () => {
+    const newStream = await switchCameraMedia()
+    if (!newStream) {
+      console.log('[App] Camera switch: no new stream returned')
+      return
+    }
+    const newVideoTrack = newStream.getVideoTracks()[0]
+    if (!newVideoTrack) {
+      console.log('[App] Camera switch: no video track in new stream')
+      return
+    }
+    const success = await switchCameraRef.current(newVideoTrack)
+    if (success) {
+      console.log('[App] Camera flipped successfully')
+    } else {
+      console.warn('[App] Camera flip failed on WebRTC side')
+    }
+  }, [switchCameraMedia])
+
   const handleEndCall = useCallback(() => {
     try { stopScreenShareRef.current() } catch {}
     cleanupRef.current()
@@ -509,6 +531,7 @@ export default function Home() {
             onReport={handleReport}
             onScreenShare={handleScreenShare}
             onStopScreenShare={handleStopScreenShare}
+            onSwitchCamera={handleSwitchCamera}
             screenShareEndedVersion={screenShareEndedVersion}
           />
         )}

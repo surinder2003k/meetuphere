@@ -6,47 +6,128 @@ interface MediaState {
   stream: MediaStream | null
   error: string | null
   loading: boolean
+  isVideoOn: boolean
+  facingMode: 'user' | 'environment'
 }
 
 export function useMediaPermissions() {
-  const [state, setState] = useState<MediaState>({ stream: null, error: null, loading: false })
+  const [state, setState] = useState<MediaState>({
+    stream: null,
+    error: null,
+    loading: false,
+    isVideoOn: false,
+    facingMode: 'user',
+  })
   const streamRef = useRef<MediaStream | null>(null)
+  const facingModeRef = useRef<'user' | 'environment'>('user')
 
-  const requestMedia = useCallback(async () => {
-    if (state.loading) return streamRef.current
-    setState((s) => ({ ...s, loading: true, error: null }))
-    try {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop())
+  const requestMedia = useCallback(
+    async (options?: { video?: boolean }) => {
+      if (state.loading) return streamRef.current
+      setState((s) => ({ ...s, loading: true, error: null }))
+      try {
+        // Default: camera OFF, microphone ON
+        const wantVideo = options?.video ?? false
+
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((t) => t.stop())
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: wantVideo
+            ? {
+                facingMode: facingModeRef.current,
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                frameRate: { ideal: 30 },
+              }
+            : false,
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            sampleRate: 48000,
+          },
+        })
+        streamRef.current = stream
+        setState({
+          stream,
+          error: null,
+          loading: false,
+          isVideoOn: wantVideo && stream.getVideoTracks().length > 0,
+          facingMode: facingModeRef.current,
+        })
+        return stream
+      } catch (err: any) {
+        let errorMsg = 'Failed to access camera and microphone.'
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          errorMsg =
+            'Camera and microphone access denied. Please allow permissions in your browser settings.'
+        } else if (err.name === 'NotFoundError') {
+          errorMsg = 'No camera or microphone found.'
+        } else if (err.name === 'NotReadableError') {
+          errorMsg = 'Your camera or microphone is being used by another app.'
+        }
+        setState({
+          stream: null,
+          error: errorMsg,
+          loading: false,
+          isVideoOn: false,
+          facingMode: facingModeRef.current,
+        })
+        return null
       }
-      const stream = await navigator.mediaDevices.getUserMedia({
+    },
+    [state.loading]
+  )
+
+  // Switch between front ('user') and back ('environment') camera.
+  const switchCamera = useCallback(async () => {
+    if (!streamRef.current) return null
+    const newFacingMode = facingModeRef.current === 'user' ? 'environment' : 'user'
+
+    const videoTracks = streamRef.current.getVideoTracks()
+    // If video is off, just remember the preferred facing mode for next time.
+    if (videoTracks.length === 0) {
+      facingModeRef.current = newFacingMode
+      setState((s) => ({ ...s, facingMode: newFacingMode }))
+      return streamRef.current
+    }
+
+    try {
+      const newStream = await navigator.mediaDevices.getUserMedia({
         video: {
+          facingMode: newFacingMode,
           width: { ideal: 1280 },
           height: { ideal: 720 },
           frameRate: { ideal: 30 },
         },
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          sampleRate: 48000,
-        },
+        audio: false,
       })
-      streamRef.current = stream
-      setState({ stream, error: null, loading: false })
-      return stream
-    } catch (err: any) {
-      let errorMsg = 'Failed to access camera and microphone.'
-      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        errorMsg = 'Camera and microphone access denied. Please allow permissions in your browser settings.'
-      } else if (err.name === 'NotFoundError') {
-        errorMsg = 'No camera or microphone found.'
-      } else if (err.name === 'NotReadableError') {
-        errorMsg = 'Your camera or microphone is being used by another app.'
+
+      const newVideoTrack = newStream.getVideoTracks()[0]
+      if (!newVideoTrack) {
+        newStream.getTracks().forEach((t) => t.stop())
+        return null
       }
-      setState({ stream: null, error: errorMsg, loading: false })
+
+      const oldStream = streamRef.current
+      const oldVideoTrack = oldStream.getVideoTracks()[0]
+      oldVideoTrack.stop()
+      oldStream.removeTrack(oldVideoTrack)
+      oldStream.addTrack(newVideoTrack)
+
+      // Release the temporary stream used only to obtain the new track
+      newStream.getTracks().forEach((t) => t.stop())
+
+      facingModeRef.current = newFacingMode
+      setState((s) => ({ ...s, facingMode: newFacingMode }))
+
+      return oldStream
+    } catch (err) {
+      console.error('[Media] Camera switch failed:', err)
       return null
     }
-  }, [state.loading])
+  }, [])
 
   const toggleMic = useCallback((on: boolean) => {
     if (streamRef.current) {
@@ -57,6 +138,7 @@ export function useMediaPermissions() {
   const toggleVideo = useCallback((on: boolean) => {
     if (streamRef.current) {
       streamRef.current.getVideoTracks().forEach((t) => (t.enabled = on))
+      setState((s) => ({ ...s, isVideoOn: on }))
     }
   }, [])
 
@@ -65,7 +147,14 @@ export function useMediaPermissions() {
       streamRef.current.getTracks().forEach((t) => t.stop())
       streamRef.current = null
     }
-    setState({ stream: null, error: null, loading: false })
+    facingModeRef.current = 'user'
+    setState({
+      stream: null,
+      error: null,
+      loading: false,
+      isVideoOn: false,
+      facingMode: 'user',
+    })
   }, [])
 
   useEffect(() => {
@@ -76,5 +165,12 @@ export function useMediaPermissions() {
     }
   }, [])
 
-  return { ...state, requestMedia, toggleMic, toggleVideo, cleanup }
+  return {
+    ...state,
+    requestMedia,
+    switchCamera,
+    toggleMic,
+    toggleVideo,
+    cleanup,
+  }
 }

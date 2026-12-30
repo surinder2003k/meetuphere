@@ -9,6 +9,7 @@ import {
   PhoneOff,
   SkipForward,
   MonitorUp,
+  RotateCcw,
 } from 'lucide-react'
 
 interface CallControlsProps {
@@ -21,6 +22,7 @@ interface CallControlsProps {
   onSkip: () => void
   onReport: () => void
   onScreenShare?: () => void
+  onSwitchCamera?: () => void
 }
 
 export default function CallControls({
@@ -33,6 +35,7 @@ export default function CallControls({
   onSkip,
   onReport,
   onScreenShare,
+  onSwitchCamera,
 }: CallControlsProps) {
   return (
     <motion.div
@@ -92,6 +95,16 @@ export default function CallControls({
       >
         {isVideoOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
       </button>
+
+      {onSwitchCamera && (
+        <button
+          onClick={onSwitchCamera}
+          title="Switch Camera"
+          className="w-12 h-12 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/20 transition-all"
+        >
+          <RotateCcw className="w-5 h-5" />
+        </button>
+      )}
     </motion.div>
   )
 }

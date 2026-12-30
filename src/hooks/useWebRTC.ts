@@ -378,6 +378,34 @@ export function useWebRTC({ localStream, profile, onPeerSignal, onConnected, onC
     peer.replaceTrack(videoTrack, videoTrack, stream)
   }, [])
 
+  // Swap the video track being sent over WebRTC (used for front/back camera flip).
+  const switchCamera = useCallback(
+    async (newVideoTrack: MediaStreamTrack) => {
+      const peer = peerRef.current
+      if (!peer) {
+        console.error('[WebRTC] No peer for camera switch')
+        return false
+      }
+
+      const stream = localStreamRef.current
+      const oldVideoTrack = stream?.getVideoTracks()[0]
+      if (!oldVideoTrack || !newVideoTrack) {
+        console.error('[WebRTC] Missing tracks for camera switch')
+        return false
+      }
+
+      try {
+        peer.replaceTrack(oldVideoTrack, newVideoTrack, stream)
+        console.log('[WebRTC] Camera track replaced (flip)')
+        return true
+      } catch (err) {
+        console.error('[WebRTC] Camera track replace failed:', err)
+        return false
+      }
+    },
+    []
+  )
+
   return {
     remoteStream,
     peerName,
@@ -393,6 +421,7 @@ export function useWebRTC({ localStream, profile, onPeerSignal, onConnected, onC
     cleanup,
     startScreenShare,
     stopScreenShare,
+    switchCamera,
     isPeerConnected: () => !!peerRef.current?.connected,
   }
 }
