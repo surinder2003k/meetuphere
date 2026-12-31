@@ -6,6 +6,7 @@ import EntryModal from '@/components/EntryModal'
 import LookingForMatch from '@/components/LookingForMatch'
 import VideoCall from '@/components/VideoCall'
 import ProfilePopover from '@/components/ProfilePopover'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { useStore } from '@/store/useStore'
 import { useMediaPermissions } from '@/hooks/useMediaPermissions'
 import { useSocket } from '@/hooks/useSocket'
@@ -417,7 +418,21 @@ export default function Home() {
   const isInCall = store.callState === 'connected'
 
   return (
-    <>
+    <ErrorBoundary fallback={(error, reset) => (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
+        <div className="glass-strong rounded-2xl p-6 w-full max-w-md mx-4 text-center">
+          <h3 className="text-red-400 font-semibold mb-2">Something went wrong</h3>
+          <p className="text-text-muted text-sm mb-4">{error.message}</p>
+          <button
+            onClick={reset}
+            className="w-full py-2.5 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm font-medium hover:opacity-90 transition-all"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    )}>
+      <>
       <AnimatePresence mode="wait">
         {showEntry && <EntryModal key="entry" onSubmit={handleProfileSubmit} />}
       </AnimatePresence>
@@ -564,6 +579,7 @@ export default function Home() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+      </>
+    </ErrorBoundary>
   )
 }
