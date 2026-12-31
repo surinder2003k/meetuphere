@@ -20,10 +20,12 @@ export function useMediaPermissions() {
   })
   const streamRef = useRef<MediaStream | null>(null)
   const facingModeRef = useRef<'user' | 'environment'>('user')
+  const loadingRef = useRef(false)
 
   const requestMedia = useCallback(
     async (options?: { video?: boolean }) => {
-      if (state.loading) return streamRef.current
+      if (loadingRef.current) return streamRef.current
+      loadingRef.current = true
       setState((s) => ({ ...s, loading: true, error: null }))
       try {
         // Always request video track but start with it DISABLED (camera off by default).
@@ -52,6 +54,7 @@ export function useMediaPermissions() {
         stream.getVideoTracks().forEach((t) => (t.enabled = false))
 
         streamRef.current = stream
+        loadingRef.current = false
         setState({
           stream,
           error: null,
@@ -77,10 +80,11 @@ export function useMediaPermissions() {
           isVideoOn: false,
           facingMode: facingModeRef.current,
         })
+        loadingRef.current = false
         return null
       }
     },
-    [state.loading]
+    []
   )
 
   // Switch between front ('user') and back ('environment') camera.

@@ -76,22 +76,25 @@ export default function Home() {
   })
 
   const switchCameraRef = useRef(webrtc.switchCamera)
-  switchCameraRef.current = webrtc.switchCamera
-
   const createPeerRef = useRef(webrtc.createPeer)
-  createPeerRef.current = webrtc.createPeer
   const handleIncomingSignalRef = useRef(webrtc.handleIncomingSignal)
-  handleIncomingSignalRef.current = webrtc.handleIncomingSignal
   const cleanupRef = useRef(webrtc.cleanup)
-  cleanupRef.current = webrtc.cleanup
   const sendChatMessageRef = useRef(webrtc.sendChatMessage)
-  sendChatMessageRef.current = webrtc.sendChatMessage
   const sendTypingRef = useRef(webrtc.sendTyping)
-  sendTypingRef.current = webrtc.sendTyping
   const startScreenShareRef = useRef(webrtc.startScreenShare)
-  startScreenShareRef.current = webrtc.startScreenShare
   const stopScreenShareRef = useRef(webrtc.stopScreenShare)
-  stopScreenShareRef.current = webrtc.stopScreenShare
+
+  // Keep refs synced to the latest values from hooks (avoid stale closures in callbacks)
+  useEffect(() => {
+    switchCameraRef.current = webrtc.switchCamera
+    createPeerRef.current = webrtc.createPeer
+    handleIncomingSignalRef.current = webrtc.handleIncomingSignal
+    cleanupRef.current = webrtc.cleanup
+    sendChatMessageRef.current = webrtc.sendChatMessage
+    sendTypingRef.current = webrtc.sendTyping
+    startScreenShareRef.current = webrtc.startScreenShare
+    stopScreenShareRef.current = webrtc.stopScreenShare
+  }, [webrtc])
 
   const socketService = useSocket({
     onMatched: useCallback((data: any) => {
