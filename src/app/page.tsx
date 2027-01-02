@@ -37,9 +37,7 @@ export default function Home() {
   // Live-track whether the user is currently in the search queue, so we can
   // re-sync with the signaling server on reconnect / periodically without any refresh.
   const searchingRef = useRef(false)
-  searchingRef.current = store.callState === 'searching'
   const activeProfileRef = useRef<UserProfile | null>(null)
-  activeProfileRef.current = store.profile || null
   const skipRef = useRef<() => void>(() => {})
   // Guards against being stuck on "connecting" indefinitely: if WebRTC never
   // negotiates (NAT/P2P fail, other side not ready, media not granted), we
@@ -85,17 +83,11 @@ export default function Home() {
   const startScreenShareRef = useRef(webrtc.startScreenShare)
   const stopScreenShareRef = useRef(webrtc.stopScreenShare)
 
-  // Keep refs synced to the latest values from hooks (avoid stale closures in callbacks)
+  // Keep refs synced with store state (reading live values during render is unsafe in React 19)
   useEffect(() => {
-    switchCameraRef.current = webrtc.switchCamera
-    createPeerRef.current = webrtc.createPeer
-    handleIncomingSignalRef.current = webrtc.handleIncomingSignal
-    cleanupRef.current = webrtc.cleanup
-    sendChatMessageRef.current = webrtc.sendChatMessage
-    sendTypingRef.current = webrtc.sendTyping
-    startScreenShareRef.current = webrtc.startScreenShare
-    stopScreenShareRef.current = webrtc.stopScreenShare
-  }, [webrtc])
+    searchingRef.current = store.callState === 'searching'
+    activeProfileRef.current = store.profile || null
+  }, [store.callState, store.profile])
 
   const socketService = useSocket({
     onMatched: useCallback((data: any) => {
